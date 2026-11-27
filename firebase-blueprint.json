@@ -1,0 +1,310 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorised teacher or super-admin registry entry for RBAC.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Verified email address of admin/teacher" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "TEACHER"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student, teacher, admin, or parent profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "academicSession": { "type": "string" },
+        "learningMode": { "type": "string", "enum": ["ONLINE", "OFFLINE", "HYBRID"] },
+        "role": { "type": "string", "enum": ["STUDENT", "TEACHER", "SUPER_ADMIN", "PARENT"] },
+        "studentCode": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "parentEmail": { "type": "string" },
+        "parentPhone": { "type": "string" },
+        "address": { "type": "string" },
+        "profileCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "fullName", "email", "phone", "studentClass", "academicSession", "learningMode", "role", "studentCode", "createdAt", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Configurable platform policies such as separate Membership Card validity period.",
+      "type": "object",
+      "properties": {
+        "validityDays": { "type": "integer" },
+        "validityLabel": { "type": "string" },
+        "membershipFeeInr": { "type": "integer" },
+        "mentorFeeInr": { "type": "integer" },
+        "upiId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["validityDays", "validityLabel", "membershipFeeInr", "mentorFeeInr", "upiId", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Alor Dishari English Tuition course or batch entry.",
+      "type": "object",
+      "properties": {
+        "courseCode": { "type": "string" },
+        "title": { "type": "string" },
+        "bengaliTitle": { "type": "string" },
+        "batchName": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "session": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "category": { "type": "string", "enum": ["BRAMHASTRA", "SHAKTIMAN", "POWER_BATCH", "POWER_BATCH_X", "MADHYAMIK", "CLASSES_V_IX", "CLASS_XI_XII"] },
+        "admissionMode": { "type": "string", "enum": ["OPEN", "ALWAYS_OPEN", "SCHEDULED_DEC_5_2026", "DIRECT_ENQUIRY"] },
+        "description": { "type": "string" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["courseCode", "title", "bengaliTitle", "batchName", "classLevel", "session", "priceInr", "category", "admissionMode", "description", "published", "updatedAt"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Official academy announcement or notice.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["ADMISSION", "EXAM", "SHAKTIMAN", "GENERAL"] },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "category", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Chapter-wise video lesson, PDF library item, handwritten notes, or assignment.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "bengaliTitle": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "chapter": { "type": "string" },
+        "materialType": { "type": "string", "enum": ["VIDEO", "PDF", "NOTES", "ASSIGNMENT"] },
+        "courseCategory": { "type": "string", "enum": ["GENERAL", "BRAMHASTRA", "SHAKTIMAN", "POWER_BATCH"] },
+        "summary": { "type": "string" },
+        "contentBody": { "type": "string" },
+        "resourceUrl": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "bengaliTitle", "classLevel", "chapter", "materialType", "courseCategory", "summary", "contentBody", "resourceUrl", "durationMinutes", "published", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Manual UPI payment record requiring explicit admin verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "serviceType": { "type": "string", "enum": ["COURSE", "SHAKTIMAN", "TALK_WITH_MENTOR", "MEMBERSHIP_CARD"] },
+        "referenceId": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "upiId": { "type": "string" },
+        "utrNumber": { "type": "string" },
+        "screenshotRef": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "VERIFIED", "REJECTED"] },
+        "receiptNumber": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "verifiedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "studentClass", "serviceType", "referenceId", "itemTitle", "amountInr", "upiId", "utrNumber", "status", "receiptNumber", "adminNote", "verifiedBy", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Course or Shaktiman enrolment with per-student Asia/Kolkata 1-calendar-month validity tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "courseCategory": { "type": "string", "enum": ["BRAMHASTRA", "SHAKTIMAN", "POWER_BATCH", "POWER_BATCH_X", "MADHYAMIK", "CLASSES_V_IX"] },
+        "classLevel": { "type": "string" },
+        "session": { "type": "string" },
+        "paymentId": { "type": "string" },
+        "amountInr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING_VERIFICATION", "ACTIVE", "EXPIRED", "REJECTED"] },
+        "activationDateIso": { "type": "string" },
+        "expiryDateIso": { "type": "string" },
+        "renewalCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "courseId", "courseTitle", "courseCategory", "paymentId", "amountInr", "status", "activationDateIso", "expiryDateIso", "renewalCount", "createdAt", "updatedAt"]
+    },
+    "MentorEnquiry": {
+      "title": "MentorEnquiry",
+      "description": "Talk With Mentor ₹5 paid consultation request with manual verification gate.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "topic": { "type": "string" },
+        "question": { "type": "string" },
+        "paymentId": { "type": "string" },
+        "utrNumber": { "type": "string" },
+        "paymentStatus": { "type": "string", "enum": ["PAYMENT_PENDING", "PAYMENT_VERIFIED", "PAYMENT_REJECTED"] },
+        "enquiryStatus": { "type": "string", "enum": ["PAYMENT_PENDING", "PAYMENT_VERIFIED", "PAYMENT_REJECTED", "REQUEST_SUBMITTED", "IN_REVIEW", "RESPONDED", "CLOSED"] },
+        "mentorResponse": { "type": "string" },
+        "responseChannel": { "type": "string", "enum": ["IN_APP", "WHATSAPP", "PHONE_APPOINTMENT"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "studentClass", "topic", "question", "paymentId", "utrNumber", "paymentStatus", "enquiryStatus", "mentorResponse", "responseChannel", "createdAt", "updatedAt"]
+    },
+    "MembershipCard": {
+      "title": "MembershipCard",
+      "description": "Separate ₹5 Alor Dishari Digital Membership Card with configurable validity policy.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "academicSession": { "type": "string" },
+        "phoneMasked": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "paymentId": { "type": "string" },
+        "utrNumber": { "type": "string" },
+        "membershipCode": { "type": "string" },
+        "verificationToken": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACTIVE", "REJECTED", "EXPIRED"] },
+        "issueDateIso": { "type": "string" },
+        "expiryDateIso": { "type": "string" },
+        "validityPolicyLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "studentClass", "academicSession", "phoneMasked", "paymentId", "utrNumber", "membershipCode", "verificationToken", "status", "issueDateIso", "expiryDateIso", "validityPolicyLabel", "createdAt", "updatedAt"]
+    },
+    "MembershipVerification": {
+      "title": "MembershipVerification",
+      "description": "Non-PII QR verification lookup record keyed by opaque verification token.",
+      "type": "object",
+      "properties": {
+        "membershipCode": { "type": "string" },
+        "holderName": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "academicSession": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "REVOKED"] },
+        "issueDateIso": { "type": "string" },
+        "expiryDateIso": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["membershipCode", "holderName", "studentClass", "academicSession", "status", "issueDateIso", "expiryDateIso", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Student test attempt scored with +4 correct, -1 wrong, 0 unanswered.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "testId": { "type": "string" },
+        "testTitle": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "testType": { "type": "string", "enum": ["CHAPTER", "MOCK", "PRACTICE"] },
+        "totalQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "wrongCount": { "type": "integer" },
+        "unansweredCount": { "type": "integer" },
+        "score": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "accuracyPercent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "testId", "testTitle", "classLevel", "testType", "totalQuestions", "correctCount", "wrongCount", "unansweredCount", "score", "maxScore", "accuracyPercent", "createdAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Teacher-recorded student attendance for online or offline sessions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT", "LATE"] },
+        "mode": { "type": "string", "enum": ["ONLINE", "OFFLINE"] },
+        "markedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "classLevel", "dateIso", "status", "mode", "markedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted RBAC registry of authorised teachers and super admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "PII-protected user profiles owned by userId or managed by admins."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Configurable membership validity policy and platform fees."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Published Alor Dishari courses and admin-managed pricing."
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Official academy announcements and notices."
+    },
+    "/study_materials/{materialId}": {
+      "schema": { "$ref": "#/entities/StudyMaterial" },
+      "description": "Bilingual study resources, videos, PDFs, notes, and assignments."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Manual UPI payment verification ledger."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "Course and Shaktiman enrolments with 1-calendar-month validity tracking."
+    },
+    "/mentor_enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/MentorEnquiry" },
+      "description": "Talk With Mentor ₹5 paid consultation requests."
+    },
+    "/memberships/{membershipId}": {
+      "schema": { "$ref": "#/entities/MembershipCard" },
+      "description": "One-per-student ₹5 Digital Membership Card records."
+    },
+    "/membership_verifications/{verificationToken}": {
+      "schema": { "$ref": "#/entities/MembershipVerification" },
+      "description": "Non-PII QR verification records readable only by exact token."
+    },
+    "/test_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Immutable student test history with +4/-1/0 scoring."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Student attendance records marked by teachers/admins."
+    }
+  }
+}

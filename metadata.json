@@ -1,0 +1,6 @@
+{
+  "name": "Alor Dishari",
+  "description": "Alor Dishari English Tuition — Bilingual learning platform with courses, mock tests, ALOR AI assistant, Talk With Mentor, digital membership card, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

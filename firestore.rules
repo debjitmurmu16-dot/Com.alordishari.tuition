@@ -1,0 +1,441 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email' in request.auth.token &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email == 'murmusanjitkumar493@gmail.com' &&
+         request.auth.token.email_verified == true)
+      );
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidAdminRecord(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.role in ['SUPER_ADMIN', 'TEACHER'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 40 &&
+             data.academicSession is string && data.academicSession.size() >= 1 && data.academicSession.size() <= 24 &&
+             data.learningMode in ['ONLINE', 'OFFLINE', 'HYBRID'] &&
+             data.role in ['STUDENT', 'TEACHER', 'SUPER_ADMIN', 'PARENT'] &&
+             data.studentCode is string && data.studentCode.size() >= 4 && data.studentCode.size() <= 32 &&
+             (!('photoUri' in data) || data.photoUri == null || (data.photoUri is string && data.photoUri.size() <= 500)) &&
+             (!('parentEmail' in data) || data.parentEmail == null || (data.parentEmail is string && data.parentEmail.size() <= 120)) &&
+             (!('parentPhone' in data) || data.parentPhone == null || (data.parentPhone is string && data.parentPhone.size() <= 20)) &&
+             (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 240)) &&
+             (!('profileCompleted' in data) || data.profileCompleted is bool) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppConfig(data) {
+      return data.validityDays is int && data.validityDays >= 1 && data.validityDays <= 3650 &&
+             data.validityLabel is string && data.validityLabel.size() >= 1 && data.validityLabel.size() <= 80 &&
+             data.membershipFeeInr is int && data.membershipFeeInr >= 1 && data.membershipFeeInr <= 100000 &&
+             data.mentorFeeInr is int && data.mentorFeeInr >= 1 && data.mentorFeeInr <= 100000 &&
+             data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 100 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourse(data) {
+      return data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 40 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.bengaliTitle is string && data.bengaliTitle.size() <= 120 &&
+             data.batchName is string && data.batchName.size() <= 80 &&
+             data.classLevel is string && data.classLevel.size() >= 2 && data.classLevel.size() <= 40 &&
+             data.session is string && data.session.size() >= 2 && data.session.size() <= 30 &&
+             data.priceInr is int && data.priceInr >= 0 && data.priceInr <= 500000 &&
+             data.category in ['BRAMHASTRA', 'SHAKTIMAN', 'POWER_BATCH', 'POWER_BATCH_X', 'MADHYAMIK', 'CLASSES_V_IX', 'CLASS_XI_XII'] &&
+             data.admissionMode in ['OPEN', 'ALWAYS_OPEN', 'SCHEDULED_DEC_5_2026', 'DIRECT_ENQUIRY'] &&
+             data.description is string && data.description.size() <= 600 &&
+             data.published is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotice(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 1500 &&
+             data.category in ['ADMISSION', 'EXAM', 'SHAKTIMAN', 'GENERAL'] &&
+             data.published is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyMaterial(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.bengaliTitle is string && data.bengaliTitle.size() <= 140 &&
+             data.classLevel is string && data.classLevel.size() >= 2 && data.classLevel.size() <= 40 &&
+             data.chapter is string && data.chapter.size() >= 2 && data.chapter.size() <= 120 &&
+             data.materialType in ['VIDEO', 'PDF', 'NOTES', 'ASSIGNMENT'] &&
+             data.courseCategory in ['GENERAL', 'BRAMHASTRA', 'SHAKTIMAN', 'POWER_BATCH'] &&
+             data.summary is string && data.summary.size() <= 1000 &&
+             data.contentBody is string && data.contentBody.size() <= 5000 &&
+             data.resourceUrl is string && data.resourceUrl.size() <= 500 &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 600 &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 40 &&
+             data.serviceType in ['COURSE', 'SHAKTIMAN', 'TALK_WITH_MENTOR', 'MEMBERSHIP_CARD'] &&
+             data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128 &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 140 &&
+             data.amountInr is int && data.amountInr >= 1 && data.amountInr <= 500000 &&
+             data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 100 &&
+             data.utrNumber is string && data.utrNumber.size() >= 6 && data.utrNumber.size() <= 40 &&
+             data.utrNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+             (!('screenshotRef' in data) || data.screenshotRef == null || (data.screenshotRef is string && data.screenshotRef.size() <= 500)) &&
+             data.status in ['PENDING', 'VERIFIED', 'REJECTED'] &&
+             data.receiptNumber is string && data.receiptNumber.size() <= 60 &&
+             data.adminNote is string && data.adminNote.size() <= 300 &&
+             data.verifiedBy is string && data.verifiedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEnrollment(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.courseId is string && data.courseId.size() >= 1 && data.courseId.size() <= 80 &&
+             data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 140 &&
+             data.courseCategory in ['BRAMHASTRA', 'SHAKTIMAN', 'POWER_BATCH', 'POWER_BATCH_X', 'MADHYAMIK', 'CLASSES_V_IX'] &&
+             (!('classLevel' in data) || (data.classLevel is string && data.classLevel.size() <= 40)) &&
+             (!('session' in data) || (data.session is string && data.session.size() <= 30)) &&
+             data.paymentId is string && data.paymentId.size() >= 1 && data.paymentId.size() <= 128 &&
+             data.amountInr is int && data.amountInr >= 1 && data.amountInr <= 500000 &&
+             data.status in ['PENDING_VERIFICATION', 'ACTIVE', 'EXPIRED', 'REJECTED'] &&
+             data.activationDateIso is string && data.activationDateIso.size() <= 32 &&
+             data.expiryDateIso is string && data.expiryDateIso.size() <= 32 &&
+             data.renewalCount is int && data.renewalCount >= 0 && data.renewalCount <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMentorEnquiry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 40 &&
+             data.topic is string && data.topic.size() <= 120 &&
+             data.question is string && data.question.size() <= 1000 &&
+             data.paymentId is string && data.paymentId.size() >= 1 && data.paymentId.size() <= 128 &&
+             data.utrNumber is string && data.utrNumber.size() >= 6 && data.utrNumber.size() <= 40 &&
+             data.paymentStatus in ['PAYMENT_PENDING', 'PAYMENT_VERIFIED', 'PAYMENT_REJECTED'] &&
+             data.enquiryStatus in ['PAYMENT_PENDING', 'PAYMENT_VERIFIED', 'PAYMENT_REJECTED', 'REQUEST_SUBMITTED', 'IN_REVIEW', 'RESPONDED', 'CLOSED'] &&
+             data.mentorResponse is string && data.mentorResponse.size() <= 2000 &&
+             data.responseChannel in ['IN_APP', 'WHATSAPP', 'PHONE_APPOINTMENT'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMembershipCard(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 40 &&
+             data.academicSession is string && data.academicSession.size() >= 1 && data.academicSession.size() <= 24 &&
+             data.phoneMasked is string && data.phoneMasked.size() >= 1 && data.phoneMasked.size() <= 30 &&
+             (!('photoUri' in data) || data.photoUri == null || (data.photoUri is string && data.photoUri.size() <= 500)) &&
+             data.paymentId is string && data.paymentId.size() >= 1 && data.paymentId.size() <= 128 &&
+             data.utrNumber is string && data.utrNumber.size() >= 6 && data.utrNumber.size() <= 40 &&
+             data.membershipCode is string && data.membershipCode.size() <= 40 &&
+             data.verificationToken is string && data.verificationToken.size() <= 80 &&
+             data.status in ['PENDING', 'ACTIVE', 'REJECTED', 'EXPIRED'] &&
+             data.issueDateIso is string && data.issueDateIso.size() <= 32 &&
+             data.expiryDateIso is string && data.expiryDateIso.size() <= 32 &&
+             data.validityPolicyLabel is string && data.validityPolicyLabel.size() <= 80 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMembershipVerification(data) {
+      return data.membershipCode is string && data.membershipCode.size() >= 4 && data.membershipCode.size() <= 40 &&
+             data.holderName is string && data.holderName.size() >= 1 && data.holderName.size() <= 100 &&
+             data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 40 &&
+             data.academicSession is string && data.academicSession.size() >= 1 && data.academicSession.size() <= 24 &&
+             data.status in ['ACTIVE', 'EXPIRED', 'REVOKED'] &&
+             data.issueDateIso is string && data.issueDateIso.size() >= 1 && data.issueDateIso.size() <= 32 &&
+             data.expiryDateIso is string && data.expiryDateIso.size() <= 32 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTestAttempt(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.testId is string && data.testId.size() >= 1 && data.testId.size() <= 80 &&
+             data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 140 &&
+             data.classLevel is string && data.classLevel.size() >= 1 && data.classLevel.size() <= 40 &&
+             data.testType in ['CHAPTER', 'MOCK', 'PRACTICE'] &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 200 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 200 &&
+             data.wrongCount is int && data.wrongCount >= 0 && data.wrongCount <= 200 &&
+             data.unansweredCount is int && data.unansweredCount >= 0 && data.unansweredCount <= 200 &&
+             (data.correctCount + data.wrongCount + data.unansweredCount) == data.totalQuestions &&
+             data.score is int && data.score == (data.correctCount * 4 - data.wrongCount) &&
+             data.maxScore is int && data.maxScore == (data.totalQuestions * 4) &&
+             data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAttendanceRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.classLevel is string && data.classLevel.size() >= 1 && data.classLevel.size() <= 40 &&
+             data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 20 &&
+             data.status in ['PRESENT', 'ABSENT', 'LATE'] &&
+             data.mode in ['ONLINE', 'OFFLINE'] &&
+             data.markedBy is string && data.markedBy.size() >= 1 && data.markedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminUid) && isValidAdminRecord(incoming()) &&
+                       incoming().keys().hasAll(['email', 'role', 'createdAt']) &&
+                       incoming().keys().hasOnly(['email', 'role', 'createdAt']);
+      allow update: if isAdmin() && isValidId(adminUid) && isValidAdminRecord(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'phone', 'studentClass', 'academicSession', 'learningMode', 'role', 'studentCode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'phone', 'studentClass', 'academicSession', 'learningMode', 'role', 'studentCode', 'photoUri', 'parentEmail', 'parentPhone', 'address', 'profileCompleted', 'createdAt', 'updatedAt']) &&
+                       (
+                         (request.auth.uid == userId && incoming().userId == request.auth.uid && incoming().role == 'STUDENT') ||
+                         (isAdmin() && incoming().userId == userId)
+                       );
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'phone', 'studentClass', 'academicSession', 'learningMode', 'role', 'photoUri', 'parentEmail', 'parentPhone', 'address', 'profileCompleted', 'updatedAt'])) ||
+                         (request.auth.uid == userId && incoming().role == existing().role && incoming().studentCode == existing().studentCode && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'phone', 'studentClass', 'academicSession', 'learningMode', 'photoUri', 'parentEmail', 'parentPhone', 'address', 'profileCompleted', 'updatedAt']))
+                       );
+      allow delete: if isAdmin();
+    }
+
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(configId) && isValidAppConfig(incoming()) &&
+                       incoming().keys().hasAll(['validityDays', 'validityLabel', 'membershipFeeInr', 'mentorFeeInr', 'upiId', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['validityDays', 'validityLabel', 'membershipFeeInr', 'mentorFeeInr', 'upiId', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(configId) && isValidAppConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['validityDays', 'validityLabel', 'membershipFeeInr', 'mentorFeeInr', 'upiId', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /courses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+      allow create: if isAdmin() && isValidId(courseId) && isValidCourse(incoming()) &&
+                       incoming().keys().hasAll(['courseCode', 'title', 'bengaliTitle', 'batchName', 'classLevel', 'session', 'priceInr', 'category', 'admissionMode', 'description', 'published', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['courseCode', 'title', 'bengaliTitle', 'batchName', 'classLevel', 'session', 'priceInr', 'category', 'admissionMode', 'description', 'published', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(courseId) && isValidCourse(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['courseCode', 'title', 'bengaliTitle', 'batchName', 'classLevel', 'session', 'priceInr', 'category', 'admissionMode', 'description', 'published', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /notices/{noticeId} {
+      allow get: if isSignedIn() && isValidId(noticeId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+      allow create: if isAdmin() && isValidId(noticeId) && isValidNotice(incoming()) &&
+                       incoming().keys().hasAll(['title', 'message', 'category', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'category', 'published', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(noticeId) && isValidNotice(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'category', 'published', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /study_materials/{materialId} {
+      allow get: if isSignedIn() && isValidId(materialId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+      allow create: if isAdmin() && isValidId(materialId) && isValidStudyMaterial(incoming()) &&
+                       incoming().keys().hasAll(['title', 'bengaliTitle', 'classLevel', 'chapter', 'materialType', 'courseCategory', 'summary', 'contentBody', 'resourceUrl', 'durationMinutes', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'bengaliTitle', 'classLevel', 'chapter', 'materialType', 'courseCategory', 'summary', 'contentBody', 'resourceUrl', 'durationMinutes', 'published', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(materialId) && isValidStudyMaterial(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'bengaliTitle', 'classLevel', 'chapter', 'materialType', 'courseCategory', 'summary', 'contentBody', 'resourceUrl', 'durationMinutes', 'published', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(paymentId) && isValidPaymentRecord(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().receiptNumber == '' &&
+                       incoming().adminNote == '' &&
+                       incoming().verifiedBy == '' &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'studentClass', 'serviceType', 'referenceId', 'itemTitle', 'amountInr', 'upiId', 'utrNumber', 'status', 'receiptNumber', 'adminNote', 'verifiedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'studentClass', 'serviceType', 'referenceId', 'itemTitle', 'amountInr', 'upiId', 'utrNumber', 'screenshotRef', 'status', 'receiptNumber', 'adminNote', 'verifiedBy', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(paymentId) && isValidPaymentRecord(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'receiptNumber', 'adminNote', 'verifiedBy', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow get: if isSignedIn() && isValidId(enrollmentId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(enrollmentId) && isValidEnrollment(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING_VERIFICATION' &&
+                       incoming().activationDateIso == '' &&
+                       incoming().expiryDateIso == '' &&
+                       incoming().renewalCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'courseId', 'courseTitle', 'courseCategory', 'paymentId', 'amountInr', 'status', 'activationDateIso', 'expiryDateIso', 'renewalCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'courseId', 'courseTitle', 'courseCategory', 'classLevel', 'session', 'paymentId', 'amountInr', 'status', 'activationDateIso', 'expiryDateIso', 'renewalCount', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(enrollmentId) && isValidEnrollment(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'activationDateIso', 'expiryDateIso', 'renewalCount', 'paymentId', 'amountInr', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /mentor_enquiries/{enquiryId} {
+      allow get: if isSignedIn() && isValidId(enquiryId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(enquiryId) && isValidMentorEnquiry(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().paymentStatus == 'PAYMENT_PENDING' &&
+                       incoming().enquiryStatus == 'PAYMENT_PENDING' &&
+                       incoming().mentorResponse == '' &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'studentClass', 'topic', 'question', 'paymentId', 'utrNumber', 'paymentStatus', 'enquiryStatus', 'mentorResponse', 'responseChannel', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'studentClass', 'topic', 'question', 'paymentId', 'utrNumber', 'paymentStatus', 'enquiryStatus', 'mentorResponse', 'responseChannel', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(enquiryId) && isValidMentorEnquiry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'enquiryStatus', 'mentorResponse', 'responseChannel', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid &&
+                          existing().paymentStatus == 'PAYMENT_VERIFIED' &&
+                          existing().enquiryStatus == 'PAYMENT_VERIFIED' &&
+                          incoming().enquiryStatus == 'REQUEST_SUBMITTED' &&
+                          incoming().topic.size() >= 3 &&
+                          incoming().question.size() >= 5 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'question', 'enquiryStatus', 'updatedAt']))
+                       );
+      allow delete: if isAdmin();
+    }
+
+    match /memberships/{membershipId} {
+      allow get: if isSignedIn() && isValidId(membershipId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(membershipId) && isValidMembershipCard(incoming()) &&
+                       request.auth.uid == membershipId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().membershipCode == '' &&
+                       incoming().verificationToken == '' &&
+                       incoming().issueDateIso == '' &&
+                       incoming().expiryDateIso == '' &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'studentClass', 'academicSession', 'phoneMasked', 'paymentId', 'utrNumber', 'membershipCode', 'verificationToken', 'status', 'issueDateIso', 'expiryDateIso', 'validityPolicyLabel', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'studentClass', 'academicSession', 'phoneMasked', 'photoUri', 'paymentId', 'utrNumber', 'membershipCode', 'verificationToken', 'status', 'issueDateIso', 'expiryDateIso', 'validityPolicyLabel', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(membershipId) && isValidMembershipCard(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'studentClass', 'academicSession', 'phoneMasked', 'photoUri', 'membershipCode', 'verificationToken', 'status', 'issueDateIso', 'expiryDateIso', 'validityPolicyLabel', 'updatedAt'])) ||
+                         (request.auth.uid == membershipId &&
+                          existing().status in ['REJECTED', 'EXPIRED'] &&
+                          incoming().status == 'PENDING' &&
+                          incoming().membershipCode == '' &&
+                          incoming().verificationToken == '' &&
+                          incoming().issueDateIso == '' &&
+                          incoming().expiryDateIso == '' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'studentClass', 'academicSession', 'phoneMasked', 'photoUri', 'paymentId', 'utrNumber', 'membershipCode', 'verificationToken', 'status', 'issueDateIso', 'expiryDateIso', 'updatedAt']))
+                       );
+      allow delete: if isAdmin();
+    }
+
+    match /membership_verifications/{verificationToken} {
+      allow get: if isSignedIn() && isValidId(verificationToken);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(verificationToken) && isValidMembershipVerification(incoming()) &&
+                       incoming().keys().hasAll(['membershipCode', 'holderName', 'studentClass', 'academicSession', 'status', 'issueDateIso', 'expiryDateIso', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['membershipCode', 'holderName', 'studentClass', 'academicSession', 'status', 'issueDateIso', 'expiryDateIso', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(verificationToken) && isValidMembershipVerification(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['membershipCode', 'holderName', 'studentClass', 'academicSession', 'status', 'issueDateIso', 'expiryDateIso', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /test_attempts/{attemptId} {
+      allow get: if isSignedIn() && isValidId(attemptId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(attemptId) && isValidTestAttempt(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'testId', 'testTitle', 'classLevel', 'testType', 'totalQuestions', 'correctCount', 'wrongCount', 'unansweredCount', 'score', 'maxScore', 'accuracyPercent', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'testId', 'testTitle', 'classLevel', 'testType', 'totalQuestions', 'correctCount', 'wrongCount', 'unansweredCount', 'score', 'maxScore', 'accuracyPercent', 'createdAt']);
+      allow update: if isAdmin() && isValidId(attemptId) && isValidTestAttempt(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /attendance/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() && isValidId(recordId) && isValidAttendanceRecord(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'classLevel', 'dateIso', 'status', 'mode', 'markedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'classLevel', 'dateIso', 'status', 'mode', 'markedBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(recordId) && isValidAttendanceRecord(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'mode', 'markedBy', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+  }
+}
